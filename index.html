@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Institute Accounts</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,Segoe UI,Arial,sans-serif;background:#f3f5f8;color:#1c2430}
+header{background:#1f3a5f;color:#fff;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header input{background:transparent;border:0;border-bottom:1px dashed #9fb3cc;color:#fff;font-size:20px;font-weight:600;width:min(420px,100%)}
+main{max-width:1100px;margin:auto;padding:16px}
+section{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px #0001}
+h2{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{font-size:12px;color:#5b6676;display:block}
+input,select,button{font:inherit;padding:8px;border:1px solid #c9d1dc;border-radius:6px}
+label input,label select{width:100%;margin-top:3px;color:#1c2430;background:#fff}
+button{cursor:pointer;background:#fff}
+button.main{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.cards section{margin:0}
+.cards b{display:block;font-size:24px}
+.in{color:#137a3d}.out{color:#b3261e}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #e6e9ee;white-space:nowrap}
+td.wrap{white-space:normal;min-width:140px}
+.num{text-align:right}
+.note{font-size:13px;color:#5b6676}
+@media print{header button,.noprint,.act{display:none}body{background:#fff}section{box-shadow:none;padding:4px 0}header{background:#fff;color:#000}header input{color:#000;border:0}}
+
+.box{max-width:340px;margin:60px auto}.box input,.box button{width:100%;margin-top:8px}[hidden]{display:none!important}header{color:#fff}header b{font-size:20px}@media print{header{color:#000}}
+@media(max-width:600px){main{padding:10px}section{padding:12px;overflow-x:auto}input,select{font-size:16px}.row>input,.row>select,.row>button.main{width:100%}}
+</style>
+</head>
+<body>
+<header><b>Institute Accounts</b><div id="who" hidden><span id="uname"></span> <button id="pw">Change password</button> <button id="logout">Log out</button></div></header>
+<main>
+<section class="box" id="auth" hidden><h2 id="authTitle"></h2><form id="authForm">
+<input id="au" placeholder="Username" autocomplete="username" required><input id="ac" type="password" placeholder="Setup code" hidden><input id="ap" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" required><button class="main">Continue</button></form></section>
+<div id="app" hidden>
+<section class="noprint"><h2 id="formTitle">Add entry</h2><form id="form"><div class="grid">
+<label class="adm">Type<select id="type"><option value="income">Income</option><option value="expense">Expense</option></select></label>
+<label>Date<input type="date" id="date" required></label>
+<label>Amount (₹)<input type="number" id="amount" min="0.01" step="0.01" required></label>
+<label>Category<input id="category" list="cats" required></label>
+<label>Received from / Paid to<input id="party"></label>
+<label>Payment mode<select id="mode"><option>Cash</option><option>UPI</option><option>Bank transfer</option><option>Cheque</option><option>Card</option></select></label>
+<label>Receipt / Bill no.<input id="ref"></label><label>Note<input id="note"></label></div><datalist id="cats"></datalist>
+<div class="row"><button class="main" id="save">Add entry</button><button type="button" id="cancel" hidden>Cancel edit</button><span id="msg" class="in"></span></div></form></section>
+<section class="noprint adm"><h2>Filter</h2><div class="grid"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label>
+<label>Type<select id="ftype"><option value="">All</option><option value="income">Income</option><option value="expense">Expense</option></select></label><label>Search<input id="search"></label></div></section>
+<div class="cards adm"><section>Income<b class="in" id="tin"></b></section><section>Expense<b class="out" id="tout"></b></section><section>Balance<b id="tbal"></b></section></div>
+<section><h2 id="listTitle">Entries</h2><div class="row noprint adm" style="margin:0 0 8px"><button id="csv">Export to Excel (CSV)</button><button id="print">Print report</button><button id="bk">Download backup</button></div>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>From / To</th><th>Mode</th><th>Receipt</th><th>Note</th><th>Entered by</th><th class="num">Amount</th><th class="act adm"></th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="adm"><h2>Total by category</h2><table><tbody id="bycat"></tbody></table></section>
+<section class="adm"><h2>Total by month</h2><div class="scroll"><table><thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expense</th><th class="num">Balance</th></tr></thead><tbody id="bymonth"></tbody></table></div></section>
+<section class="adm noprint"><h2>Users</h2><form id="userForm" class="row" style="margin:0 0 10px"><input id="nu" placeholder="New username" required><input id="np" type="password" placeholder="Password" autocomplete="new-password" required><select id="nr"><option value="income">Income entry only</option><option value="expense">Expense entry only</option><option value="admin">Admin</option></select><button class="main">Add user</button></form><table><tbody id="users"></tbody></table></section>
+<section class="adm noprint"><h2>Restore / import</h2><p class="note">Choose a backup or old-entries (.json) file. Create your staff users first. Entries already present are skipped.</p><input type="file" id="imp" accept=".json"></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const DEF={income:['Student fees','Admission fees','Exam fees','Donation','Other income'],expense:['Salary','Rent','Electricity','Internet and phone','Stationery','Maintenance','Marketing','Other expense']};
+let me=null,all=[],editing=null,setup=false;
+async function api(p,d={}){
+  const r=await fetch('/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{throw new Error('Cannot reach the server. Check your internet and try again.')});
+  const j=await r.json();
+  if(!r.ok){if(r.status===401&&me) location.reload(); throw new Error(j.error);}
+  return j;
+}
+const run=f=>async ev=>{try{await f(ev)}catch(e){alert(e.message)}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'−':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const dmy=s=>s.split('-').reverse().join('-');
+const sum=(l,t)=>l.filter(e=>e.type===t).reduce((a,e)=>a+Math.round(e.amount*100),0)/100;
+const admin=()=>me.role==='admin';
+const kind=()=>admin()?$('type').value:me.role;
+function cats(){$('cats').innerHTML=[...new Set([...DEF[kind()],...all.filter(e=>e.type===kind()).map(e=>e.category)])].map(c=>`<option value="${esc(c)}">`).join('')}
+function filtered(){
+  if(!admin()) return all;
+  const a=$('from').value,b=$('to').value,t=$('ftype').value,q=$('search').value.trim().toLowerCase();
+  return all.filter(e=>(!a||e.date>=a)&&(!b||e.date<=b)&&(!t||e.type===t)&&(!q||[e.category,e.party,e.ref,e.note,e.mode,e.by].join(' ').toLowerCase().includes(q)));
+}
+function render(){
+  const l=filtered();
+  $('rows').innerHTML=l.map(e=>`<tr><td>${dmy(e.date)}</td><td class="${e.type==='income'?'in':'out'}">${e.type}</td><td>${esc(e.category)}</td><td class="wrap">${esc(e.party)}</td><td>${esc(e.mode)}</td><td>${esc(e.ref)}</td><td class="wrap">${esc(e.note)}</td><td>${esc(e.by)}</td><td class="num">${money(e.amount)}</td>${admin()?`<td class="act"><button data-edit="${e.id}">Edit</button> <button data-del="${e.id}">Delete</button></td>`:''}</tr>`).join('')||'<tr><td colspan="10">No entries.</td></tr>';
+  cats();
+  if(!admin()) return;
+  const i=sum(l,'income'),o=sum(l,'expense');
+  $('tin').textContent=money(i);$('tout').textContent=money(o);$('tbal').textContent=money(Math.round((i-o)*100)/100);$('tbal').className=i<o?'out':'in';
+  const c={},m={};
+  l.forEach(e=>{(c[e.type+' · '+e.category]??=[]).push(e);(m[e.date.slice(0,7)]??=[]).push(e)});
+  $('bycat').innerHTML=Object.keys(c).sort().map(k=>`<tr><td>${esc(k)}</td><td class="num">${money(sum(c[k],c[k][0].type))}</td></tr>`).join('');
+  $('bymonth').innerHTML=Object.keys(m).sort().reverse().map(k=>{const x=sum(m[k],'income'),y=sum(m[k],'expense');return `<tr><td>${dmy(k)}</td><td class="num">${money(x)}</td><td class="num">${money(y)}</td><td class="num">${money(x-y)}</td></tr>`}).join('');
+}
+async function load(){all=(await api('entries')).entries;render()}
+async function loadUsers(){
+  const u=(await api('users')).users;
+  $('users').innerHTML=u.map(x=>`<tr><td>${esc(x.username)}</td><td>${x.role}</td><td>${x.active?'Active':'Blocked'}</td><td>${x.username===me.name?'(you)':`<button data-reset="${x.id}">Reset password</button> <button data-toggle="${x.id}" data-on="${x.active}">${x.active?'Block':'Unblock'}</button>`}</td></tr>`).join('');
+}
+function reset(){const t=$('type').value;editing=null;$('form').reset();$('type').value=t;$('date').value=today();$('formTitle').textContent=admin()?'Add entry':'Add '+me.role+' entry';$('save').textContent='Add entry';$('cancel').hidden=true;cats()}
+const FIELDS=['type','date','amount','category','party','mode','ref','note'];
+const draftKey=()=>'draft-'+me.name;
+function saveDraft(){if(!me||editing)return;try{localStorage.setItem(draftKey(),JSON.stringify(Object.fromEntries(FIELDS.map(f=>[f,$(f).value]))))}catch(e){}}
+function clearDraft(){try{localStorage.removeItem(draftKey())}catch(e){}}
+function loadDraft(){
+  try{const d=JSON.parse(localStorage.getItem(draftKey()));if(!d||!(d.amount||d.category||d.party||d.ref||d.note))return;
+  for(const f of FIELDS) $(f).value=d[f];cats();$('msg').textContent='Unsaved entry restored. Check the list below, then press Add entry.'}catch(e){}
+}
+$('form').addEventListener('input',saveDraft);
+async function start(){
+  const s=await api('me');
+  setup=s.setup;me=s.user;$('ac').hidden=!setup;
+  if(!me){$('auth').hidden=false;$('authTitle').textContent=setup?'First time: create the admin account':'Log in';return}
+  $('auth').hidden=true;$('app').hidden=false;$('who').hidden=false;$('uname').textContent=me.name+' ('+me.role+')';
+  document.querySelectorAll('.adm').forEach(x=>x.hidden=!admin());
+  if(!admin()) $('listTitle').textContent='Entries added by you';
+  reset();loadDraft();await load();if(admin()) await loadUsers();
+}
+$('authForm').onsubmit=run(async ev=>{ev.preventDefault();const d={username:$('au').value,password:$('ap').value};if(setup) await api('setup',{...d,code:$('ac').value});await api('login',d);$('authForm').reset();await start()});
+$('logout').onclick=run(async()=>{await api('logout');location.reload()});
+$('pw').onclick=run(async()=>{const o=prompt('Current password');if(!o)return;const n=prompt('New password (8+ characters)');if(!n)return;await api('password',{old:o,new:n});alert('Password changed')});
+$('form').onsubmit=run(async ev=>{
+  ev.preventDefault();$('save').disabled=true;
+  try{
+    const d={id:editing,type:kind()};
+    for(const f of ['date','amount','category','party','mode','ref','note']) d[f]=$(f).value;
+    await api(editing?'edit':'add',d);if(!editing)clearDraft();reset();if(d.id)loadDraft();await load();
+    $('msg').textContent='Saved';setTimeout(()=>$('msg').textContent='',2000);
+  }finally{$('save').disabled=false}
+});
+$('rows').onclick=run(async ev=>{
+  const {edit,del}=ev.target.dataset;
+  if(edit){const e=all.find(x=>x.id==edit);$('type').value=e.type;for(const f of ['date','amount','category','party','mode','ref','note']) $(f).value=e[f];editing=e.id;$('formTitle').textContent='Edit entry';$('save').textContent='Save changes';$('cancel').hidden=false;cats();$('form').scrollIntoView()}
+  if(del&&confirm('Delete this entry?')){await api('delete',{id:del});if(editing==del)reset();await load()}
+});
+$('users').onclick=run(async ev=>{
+  const {reset:r,toggle,on}=ev.target.dataset;
+  if(r){const p=prompt('New password (8+ characters)');if(!p)return;await api('user_update',{id:r,password:p});alert('Password reset')}
+  if(toggle) await api('user_update',{id:toggle,active:on!=='true'});
+  if(r||toggle) await loadUsers();
+});
+$('userForm').onsubmit=run(async ev=>{ev.preventDefault();await api('user_add',{username:$('nu').value,password:$('np').value,role:$('nr').value});$('userForm').reset();await loadUsers()});
+$('imp').onchange=run(async ev=>{const f=ev.target.files[0];if(!f)return;const d=JSON.parse(await f.text());if(confirm('Import '+(d.entries||[]).length+' entries?')){const r=await api('import',{entries:d.entries});alert(r.count+' entries imported');await load()}ev.target.value=''});
+$('csv').onclick=()=>{
+  const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const rows=filtered().map(e=>[e.date,e.type,e.category,e.party,e.mode,e.ref,e.note,e.by].map(q).concat(e.amount).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeffDate,Type,Category,From / To,Mode,Receipt no,Note,Entered by,Amount\r\n'+rows.join('\r\n')],{type:'text/csv'}));a.download='accounts-'+today()+'.csv';a.click()};
+$('print').onclick=()=>print();
+$('bk').onclick=run(async()=>{await load();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({entries:all})],{type:'application/json'}));a.download='accounts-backup-'+today()+'.json';a.click()});
+$('type').onchange=()=>{$('category').value='';cats()};
+for(const i of ['from','to','ftype']) $(i).onchange=render;
+$('search').oninput=render;$('cancel').onclick=reset;
+start().catch(e=>alert(e.message));
+</script>
+</body>
+</html>
